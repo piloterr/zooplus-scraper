@@ -15,8 +15,8 @@ Use it for price monitoring, assortment tracking, competitor analysis, product r
 
 | Endpoint | Path | Credits | What you get |
 |---|---|---|---|
-| [Zooplus Product API](#zooplus-product-api) | `/v2/zooplus/product` | 1 | Read one Zooplus product by id or URL, in the region of that shop. Variants keep their own price and EAN. |
-| [Zooplus Search API](#zooplus-search-api) | `/v2/zooplus/search` | 1 | Search a Zooplus country shop by keyword. Region defaults to France. Page through food, litter, and accessory cards with local prices. |
+| [Zooplus Product API](#zooplus-product-api) | `/v2/zooplus/product` | 100 | Read one Zooplus product by id or URL, in the region of that shop. Variants keep their own price and EAN. |
+| [Zooplus Search API](#zooplus-search-api) | `/v2/zooplus/search` | 100 | Search a Zooplus country shop by keyword. Region defaults to France. Page through food, litter, and accessory cards with local prices. |
 
 ## Table of contents
 
@@ -49,7 +49,7 @@ pip install requests        # Python
 
 Read one Zooplus product by id or URL, in the region of that shop. Variants keep their own price and EAN.
 
-`GET | POST https://api.piloterr.com/v2/zooplus/product` · **1 credit per request** · [Full reference](https://app.piloterr.com/openapi)
+`GET | POST https://api.piloterr.com/v2/zooplus/product` · **100 credits per request** · [Full reference](https://app.piloterr.com/openapi)
 
 ### Request parameters
 
@@ -261,7 +261,7 @@ Example response from the API reference, abridged — real values depend on the 
 
 Search a Zooplus country shop by keyword. Region defaults to France. Page through food, litter, and accessory cards with local prices.
 
-`GET | POST https://api.piloterr.com/v2/zooplus/search` · **1 credit per request** · [Full reference](https://app.piloterr.com/openapi)
+`GET | POST https://api.piloterr.com/v2/zooplus/search` · **100 credits per request** · [Full reference](https://app.piloterr.com/openapi)
 
 ### Request parameters
 
@@ -468,7 +468,7 @@ No. Piloterr handles rendering, proxy rotation and retries on its side. You only
 
 ### How much does a request cost?
 
-Credits per call: `/v2/zooplus/product` **1**, `/v2/zooplus/search` **1**. See the [Piloterr website](https://www.piloterr.com) for plans.
+Credits per call: `/v2/zooplus/product` **100**, `/v2/zooplus/search` **100**. See the [Piloterr website](https://www.piloterr.com) for plans.
 
 ### What data does the Zooplus API return?
 
