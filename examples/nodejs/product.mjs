@@ -2,7 +2,7 @@
 // Usage: PILOTERR_API_KEY=your-key node product.mjs
 
 const params = new URLSearchParams({
-  "query": "705321",
+  "query": "https://www.zooplus.fr/shop/chats/croquettes_chat/iams_croquettes_chat/iams_adulte_croquettes_chat/705321",
 });
 
 const response = await fetch(`https://api.piloterr.com/v2/zooplus/product?${params}`, {

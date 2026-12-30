@@ -3,7 +3,7 @@
 // Usage: PILOTERR_API_KEY=your-key php product.php
 
 $params = http_build_query([
-    'query' => '705321',
+    'query' => 'https://www.zooplus.fr/shop/chats/croquettes_chat/iams_croquettes_chat/iams_adulte_croquettes_chat/705321',
 ]);
 
 $ch = curl_init('https://api.piloterr.com/v2/zooplus/product?' . $params);

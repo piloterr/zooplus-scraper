@@ -10,7 +10,7 @@ using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(120) };
 http.DefaultRequestHeaders.Add("x-api-key", apiKey);
 
 var query =
-    "query=" + Uri.EscapeDataString("705321");
+    "query=" + Uri.EscapeDataString("https://www.zooplus.fr/shop/chats/croquettes_chat/iams_croquettes_chat/iams_adulte_croquettes_chat/705321");
 
 var response = await http.GetAsync("https://api.piloterr.com/v2/zooplus/product?" + query);
 var body = await response.Content.ReadAsStringAsync();

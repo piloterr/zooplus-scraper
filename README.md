@@ -1,22 +1,22 @@
 <p align="center">
-  <a href="https://www.piloterr.com"><img src="images/banner.png" alt="Zooplus Scraper API by Piloterr – scrape Zooplus data as JSON" width="100%"></a>
+  <a href="https://www.piloterr.com?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=zooplus-scraper"><img src="images/banner.png" alt="Zooplus Scraper API by Piloterr – scrape Zooplus data as JSON" width="100%"></a>
 </p>
 
 # Zooplus Scraper API
 
-[![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/CFj3ph8aHU) [![Get API key](https://img.shields.io/badge/Piloterr-Get%20a%20free%20API%20key-111827)](https://app.piloterr.com) [![API docs](https://img.shields.io/badge/Docs-OpenAPI-0EA5E9)](https://app.piloterr.com/openapi) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/CFj3ph8aHU) [![Get API key](https://img.shields.io/badge/Piloterr-Get%20a%20free%20API%20key-111827)](https://app.piloterr.com/register?utm_source=github&utm_medium=referral&utm_campaign=zooplus-scraper) [![API docs](https://img.shields.io/badge/Docs-OpenAPI-0EA5E9)](https://app.piloterr.com/openapi) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 The **Piloterr Zooplus Scraper API** lets you extract public data from Zooplus as **clean, structured JSON** — no proxies, headless browsers or HTML parsing to maintain. Endpoints available in production:
 
-- **Zooplus Product API** — Read one Zooplus product by id or URL, in the region of that shop.
-- **Zooplus Search API** — Search a Zooplus country shop by keyword.
+- **Zooplus Product API** — Get a Zooplus product by number or link: prices per pack size, stock, EAN, ingredients, rating and reviews as JSON.
+- **Zooplus Search API** — Search a Zooplus country shop by keyword and get product cards with local prices, ratings and stock.
 
 Use it for price monitoring, assortment tracking, competitor analysis, product research or catalog enrichment.
 
 | Endpoint | Path | Credits | What you get |
 |---|---|---|---|
-| [Zooplus Product API](#zooplus-product-api) | `/v2/zooplus/product` | 100 | Read one Zooplus product by id or URL, in the region of that shop. Variants keep their own price and EAN. |
-| [Zooplus Search API](#zooplus-search-api) | `/v2/zooplus/search` | 100 | Search a Zooplus country shop by keyword. Region defaults to France. Page through food, litter, and accessory cards with local prices. |
+| [Zooplus Product API](#zooplus-product-api) | `/v2/zooplus/product` | 100 | Get a Zooplus product by number or link |
+| [Zooplus Search API](#zooplus-search-api) | `/v2/zooplus/search` | 100 | Search a Zooplus country shop by keyword and get product cards with local prices, ratings and stock. Region defaults to France. |
 
 ## Table of contents
 
@@ -33,7 +33,7 @@ Use it for price monitoring, assortment tracking, competitor analysis, product r
 
 ## How it works
 
-1. **Create a free Piloterr account** and copy your API key from the [dashboard](https://app.piloterr.com).
+1. **Create a free Piloterr account** and copy your API key from the [dashboard](https://app.piloterr.com/register?utm_source=github&utm_medium=referral&utm_campaign=zooplus-scraper).
 2. **Send a `GET` (or `POST`) request** to `https://api.piloterr.com/v2/...` with the header `x-api-key: YOUR_API_KEY`.
 3. **Receive structured JSON** — Piloterr handles rendering, proxies, retries and parsing.
 
@@ -47,7 +47,7 @@ pip install requests        # Python
 
 ## Zooplus Product API
 
-Read one Zooplus product by id or URL, in the region of that shop. Variants keep their own price and EAN.
+Get a Zooplus product by number or link: prices per pack size, stock, EAN, ingredients, rating and reviews as JSON.
 
 `GET | POST https://api.piloterr.com/v2/zooplus/product` · **100 credits per request** · [Full reference](https://app.piloterr.com/openapi)
 
@@ -55,9 +55,9 @@ Read one Zooplus product by id or URL, in the region of that shop. Variants keep
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `query` | string | ✅ | A product link, a `/shop/.../{id}` path, or the product number. |
-| `region` | string | — | Which country shop when query is a number or a path. `fr` is France (default). `de` is Germany. `uk` is the United Kingdom. |
-| `return_page_source` | boolean | — | Set to true to get the raw HTML in result instead of the product. |
+| `query` | string | ✅ | Product number, product link or /shop/ path ending with the product number. A search link returns 400. |
+| `region` | string | — | Shop: fr (default), de, uk, com and other country codes. A product link already picks the shop; a conflicting region returns 400. |
+| `return_page_source` | boolean | — | Also return the raw HTML of the page. |
 
 ### Python example
 
@@ -70,7 +70,7 @@ response = requests.get(
     "https://api.piloterr.com/v2/zooplus/product",
     headers={"x-api-key": os.environ["PILOTERR_API_KEY"]},
     params={
-        "query": "705321",
+        "query": "https://www.zooplus.fr/shop/chats/croquettes_chat/iams_croquettes_chat/iams_adulte_croquettes_chat/705321",
     },
     timeout=120,
 )
@@ -90,16 +90,22 @@ type ZooplusProduct = {
   brand?: string;
   price?: number;
   title?: string;
+  brands?: string[];
+  images?: string[];
   rating?: number;
   region?: string;
   reviews?: {
     body?: string;
     date?: string;
     title?: string;
+    votes?: number;
     author?: string;
     rating?: number;
     variant?: string;
+    review_id?: number;
+    verified_purchase?: boolean;
   }[];
+  summary?: string;
   category?: string;
   currency?: string;
   in_stock?: boolean;
@@ -108,12 +114,34 @@ type ZooplusProduct = {
     sku?: string;
     unit?: string;
     price?: number;
+    badges?: string[];
+    seller?: string;
     currency?: string;
     available?: boolean;
+    discounts?: {
+      type?: string;
+      label?: string;
+      price?: number;
+      price_display?: string;
+    }[];
+    image_url?: string;
+    article_id?: string;
+    attributes?: {
+      name?: string;
+      value?: string;
+    }[];
+    supplement?: boolean;
     unit_price?: number;
     variant_id?: string;
     description?: string;
+    constituents?: {
+      name?: string;
+      unit?: string;
+      amount?: number;
+    }[];
     price_display?: string;
+    delivery_max_days?: number;
+    delivery_min_days?: number;
     unit_price_display?: string;
   }[];
   image_url?: string;
@@ -121,18 +149,18 @@ type ZooplusProduct = {
   price_min?: number;
   product_id?: string;
   unit_price?: number;
+  breadcrumbs?: {
+    url?: string;
+    title?: string;
+  }[];
+  description?: string;
+  ingredients?: string;
   review_count?: number;
-  price_display?: string;
-  variant_count?: number;
-  is_zooplus_choice?: boolean;
-  price_max_display?: string;
-  price_min_display?: string;
-  unit_price_display?: string;
   [key: string]: unknown;
 };
 
 const params = new URLSearchParams({
-  "query": "705321",
+  "query": "https://www.zooplus.fr/shop/chats/croquettes_chat/iams_croquettes_chat/iams_adulte_croquettes_chat/705321",
 });
 
 const response = await fetch(`https://api.piloterr.com/v2/zooplus/product?${params}`, {
@@ -153,7 +181,7 @@ POST https://api.piloterr.com/v2/zooplus/product
 x-api-key: YOUR_API_KEY
 Content-Type: application/json
 
-{"query": "705321"}
+{"query": "https://www.zooplus.fr/shop/chats/croquettes_chat/iams_croquettes_chat/iams_adulte_croquettes_chat/705321"}
 ```
 </details>
 
@@ -167,63 +195,98 @@ Example response from the API reference, abridged — real values depend on the 
   "url": "https://www.zooplus.fr/shop/chats/croquettes_chat/iams_croquettes_chat/iams_adulte_croquettes_chat/705321",
   "unit": "kg",
   "brand": "IAMS",
-  "price": 32.99,
+  "price": 57.99,
   "title": "IAMS Advanced Nutrition Adult Sterilised poulet pour chat",
-  "rating": 4,
+  "brands": [
+    "IAMS"
+  ],
+  "images": [
+    "https://media.zooplus.com/bilder/9/800/1_8710255150543_1_9.jpg",
+    "https://media.zooplus.com/bilder/0/800/8710255150550_3_0.jpg"
+  ],
+  "rating": 4.3,
   "region": "fr",
   "reviews": [
+    {
+      "body": "Mes chats aiment, des croquettes de bonnes qualités sans se ruiner",
+      "date": "2026-11-23",
+      "title": "Équilibré",
+      "votes": 0,
+      "author": "example",
+      "rating": 5,
+      "variant": "Adult Sterilised poulet (2 x 10 kg)",
+      "review_id": 15942070,
+      "verified_purchase": false
+    },
     {
       "body": "Mon chat aime beaucoup c'est croquettes. Bon rapport qualité prix.",
       "date": "2026-10-12",
       "title": "Mon chat aime beaucoup c'est croquettes",
+      "votes": 0,
       "author": "example",
       "rating": 5,
-      "variant": "10 kg"
+      "variant": "10 kg",
+      "review_id": 15828596,
+      "verified_purchase": false
     }
   ],
+  "summary": "Croquettes savoureuses pour chat stérilisé, au poulet, recette allégée en graisses, sans blé, avec des acides gras oméga, des prébiotique…",
   "category": "Chat > Croquettes pour chat > IAMS",
   "currency": "EUR",
   "in_stock": true,
   "variants": [
     {
-      "ean": "8710255150543",
-      "sku": "705321.1",
-      "unit": "kg",
-      "price": 13.49,
-      "currency": "EUR",
-      "available": true,
-      "unit_price": 4.5,
-      "variant_id": "1",
-      "description": "3 kg",
-      "price_display": "13,49 €",
-      "unit_price_display": "4,50 € / kg"
-    },
-    {
       "ean": "8710255150550",
-      "sku": "705321.2",
+      "sku": "705321.0",
       "unit": "kg",
-      "price": 32.99,
+      "price": 57.99,
+      "badges": [
+        "autoshipment"
+      ],
+      "seller": "example",
       "currency": "EUR",
       "available": true,
-      "unit_price": 3.3,
-      "variant_id": "2",
-      "description": "10 kg",
-      "price_display": "32,99 €",
-      "unit_price_display": "3,30 € / kg"
+      "discounts": [
+        {}
+      ],
+      "image_url": "https://media.zooplus.com/bilder/7/800/83706_pla_iams_vitality_catadult_sterilised_huhn_hs_01_7.jpg",
+      "article_id": "2518069",
+      "attributes": [
+        {},
+        {}
+      ],
+      "supplement": false,
+      "unit_price": 2.9,
+      "variant_id": "0",
+      "description": "2 x 10 kg",
+      "constituents": [
+        {},
+        {}
+      ],
+      "price_display": "57,99 €",
+      "delivery_max_days": 4,
+      "delivery_min_days": 2,
+      "unit_price_display": "2,90 € / kg"
     }
   ],
   "image_url": "https://media.zooplus.com/bilder/9/800/1_8710255150543_1_9.jpg",
-  "price_max": 64.49,
-  "price_min": 13.49,
+  "price_max": 57.99,
+  "price_min": 13.29,
   "product_id": "705321",
-  "unit_price": 3.3,
-  "review_count": 164,
-  "price_display": "32,99 €",
-  "variant_count": 3,
-  "is_zooplus_choice": false,
-  "price_max_display": "64,49 €",
-  "price_min_display": "13,49 €",
-  "unit_price_display": "3,30 € / kg"
+  "unit_price": 2.9,
+  "breadcrumbs": [
+    {
+      "url": "https://www.zooplus.fr/",
+      "title": "zooplus.fr"
+    },
+    {
+      "url": "https://www.zooplus.fr/shop/chats",
+      "title": "Chat"
+    }
+  ],
+  "description": "Avec leur recette équilibrée composée de poulet et de dinde savoureux et de suppléments riches en substances vitales, les croquettes IAMS…",
+  "ingredients": "Ingrédients :\npoulet et dinde déshydratés (35 %, dont 21 % de poulet, source naturelle de taurine), maïs, poulet frais (9%), sorgho, orge…",
+  "review_count": 185
 }
 ```
 
@@ -231,35 +294,35 @@ Example response from the API reference, abridged — real values depend on the 
 
 | Field | Type | Description |
 |---|---|---|
-| `ean` | string |  |
-| `url` | string |  |
-| `unit` | string |  |
-| `brand` | string |  |
-| `price` | number |  |
-| `title` | string |  |
-| `rating` | integer |  |
-| `region` | string |  |
-| `reviews[]` | object[] |  |
+| `ean` | string | EAN of the selected pack size |
+| `url` | string | Product page link |
+| `unit` | string | Unit of the unit price |
+| `brand` | string | Main brand |
+| `price` | number | Price of the selected pack size |
+| `title` | string | Product title |
+| `brands` | string[] | All brands of the product |
+| `images` | string[] | Image links |
+| `rating` | number | Average rating out of 5 |
+| `region` | string | Shop code |
+| `reviews[]` | object[] | Customer reviews found on the page |
 | `reviews[].body` | string |  |
 | `reviews[].date` | string |  |
 | `reviews[].title` | string |  |
+| `reviews[].votes` | integer |  |
 | `reviews[].author` | string |  |
 | `reviews[].rating` | integer |  |
 | `reviews[].variant` | string |  |
-| `category` | string |  |
-| `currency` | string |  |
-| `in_stock` | boolean |  |
-| `variants[]` | object[] |  |
-| `variants[].ean` | string |  |
-| `variants[].sku` | string |  |
-| `variants[].unit` | string |  |
-| `variants[].price` | number |  |
-| `variants[].currency` | string |  |
-| `variants[].available` | boolean |  |
+| `reviews[].review_id` | integer |  |
+| `reviews[].verified_purchase` | boolean |  |
+| `summary` | string | Short presentation |
+| `category` | string | Category path |
+| `currency` | string | Currency of the prices |
+| `in_stock` | boolean | Selected pack size available |
+| `variants[]` | object[] | Pack sizes with price, stock, EAN, delivery, discounts and nutrients |
 
 ## Zooplus Search API
 
-Search a Zooplus country shop by keyword. Region defaults to France. Page through food, litter, and accessory cards with local prices.
+Search a Zooplus country shop by keyword and get product cards with local prices, ratings and stock. Region defaults to France.
 
 `GET | POST https://api.piloterr.com/v2/zooplus/search` · **100 credits per request** · [Full reference](https://app.piloterr.com/openapi)
 
@@ -267,10 +330,10 @@ Search a Zooplus country shop by keyword. Region defaults to France. Page throug
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `query` | string | ✅ | What to look for. A word, or a Zooplus search link. |
-| `region` | string | — | Which country shop. `fr` is France (default, www.zooplus.fr). `de` is Germany (www.zooplus.de). `uk` is the United Kingdom (www.zooplus.co.uk). |
-| `page` | number | — | Which page of results, starting at 1. Page 2 uses p=2 and returns different products. |
-| `return_page_source` | boolean | — | Set to true to get the raw HTML in result instead of the product list. |
+| `query` | string | ✅ | A keyword, or a Zooplus search results link. |
+| `region` | string | — | Country shop, France by default. With a search link the shop comes from the link, and naming another one returns 400. |
+| `page` | number | — | Result page, starting at 1. |
+| `return_page_source` | boolean | — | Return the HTML of the page in result instead of the parsed cards. |
 
 ### Python example
 
@@ -297,36 +360,8 @@ print(json.dumps(data, indent=2, ensure_ascii=False)[:2000])
 
 ```typescript
 type ZooplusSearch = {
-  results?: {
-    sku?: string;
-    url?: string;
-    unit?: string;
-    brand?: string;
-    price?: number;
-    title?: string;
-    region?: string;
-    currency?: string;
-    in_stock?: boolean;
-    image_url?: string;
-    product_id?: string;
-    unit_price?: number;
-    variant_id?: string;
-    price_display?: string;
-    variant_count?: number;
-    discount_label?: string;
-    reference_price?: number;
-    unit_price_display?: string;
-    variant_description?: string;
-    reference_price_label?: string;
-    reference_price_display?: string;
-  }[];
-  pagination?: {
-    next?: string;
-    page?: number;
-    per_page?: number;
-    total_pages?: number;
-    total_results?: number;
-  };
+  results?: Record<string, unknown>[];
+  pagination?: Record<string, unknown>;
 };
 
 const params = new URLSearchParams({
@@ -360,71 +395,15 @@ Content-Type: application/json
 Example response from the API reference, abridged — real values depend on the page you scrape.
 
 ```json
-{
-  "results": [
-    {
-      "sku": "46220.13",
-      "url": "https://www.zooplus.fr/shop/chiens/croquettes_chien/eukanuba_special_breed_croquettes_chien/eukanuba_breed_nutrition_croquettes_chien/462…",
-      "unit": "kg",
-      "brand": "Eukanuba",
-      "price": 42.49,
-      "title": "Eukanuba Adult Breed Care Berger Allemand",
-      "region": "fr",
-      "currency": "EUR",
-      "in_stock": true,
-      "image_url": "https://media.zooplus.com/bilder/7/400/169996_pla_tetragmbhiams_eukanuba_adult_breedspecific_deutscherschaeferhund_12kg_hs_01_7.jpg",
-      "product_id": "46220",
-      "unit_price": 3.54,
-      "variant_id": "13",
-      "price_display": "42,49 €",
-      "variant_count": 4,
-      "discount_label": "Économisez -10%",
-      "reference_price": 62.99,
-      "unit_price_display": "3,54 €",
-      "variant_description": "12 kg",
-      "reference_price_label": "Prix conseillé",
-      "reference_price_display": "62,99 €"
-    }
-  ],
-  "pagination": {
-    "next": "https://www.zooplus.fr/search/results?q=croquettes&p=2",
-    "page": 1,
-    "per_page": 48,
-    "total_pages": 183,
-    "total_results": 8740
-  }
-}
+"{\"results\":[{\"product_id\":\"1005160\",\"variant_id\":\"6\",\"article_id\":\"6464136\",\"sku\":\"1005160.6\",\"title\":\"Eukanuba Special Care Digestion Se…"
 ```
 
 ### Response fields
 
 | Field | Type | Description |
 |---|---|---|
-| `results[]` | object[] |  |
-| `results[].sku` | string |  |
-| `results[].url` | string |  |
-| `results[].unit` | string |  |
-| `results[].brand` | string |  |
-| `results[].price` | number |  |
-| `results[].title` | string |  |
-| `results[].region` | string |  |
-| `results[].currency` | string |  |
-| `results[].in_stock` | boolean |  |
-| `results[].image_url` | string |  |
-| `results[].product_id` | string |  |
-| `results[].unit_price` | number |  |
-| `results[].variant_id` | string |  |
-| `results[].price_display` | string |  |
-| `results[].variant_count` | integer |  |
-| `results[].discount_label` | string |  |
-| `results[].reference_price` | number |  |
-| `results[].unit_price_display` | string |  |
-| `results[].variant_description` | string |  |
-| `results[].reference_price_label` | string |  |
-| `results[].reference_price_display` | string |  |
-| `pagination` | object |  |
-| `pagination.next` | string |  |
-| `pagination.page` | integer |  |
+| `results` | object[] | Product cards of the page: identifiers (product_id, variant_id, article_id, sku), title, url, region, currency, brand and brands (empty when the card names none |
+| `pagination` | object | page, per_page, total_results, total_pages and next, the link of the following page or null. |
 
 ## Code examples in other languages
 
@@ -453,7 +432,7 @@ Ready-to-run examples live in the [`examples/`](examples) folder. Each one reads
 - **No infrastructure** — no proxies, headless browsers or CAPTCHA solving to run yourself.
 - **Structured JSON** — stable, documented fields instead of brittle HTML selectors.
 - **Pay per request** — transparent credit cost per endpoint, failed requests are retried for you.
-- **One API key, hundreds of sources** — Zooplus plus many other e-commerce, search and company data endpoints in the [Piloterr library](https://www.piloterr.com/library).
+- **One API key, hundreds of sources** — Zooplus plus many other e-commerce, search and company data endpoints in the [Piloterr library](https://www.piloterr.com/library?utm_source=github&utm_medium=referral&utm_campaign=zooplus-scraper).
 - **Any language** — plain HTTPS + JSON, with examples for Python, TypeScript, cURL, PHP, C#, Go, Java, Ruby and Node.js.
 - **Run it over a list** — [Piloterr Dataflow](https://github.com/piloterr/dataflow) calls this API for every row of a CSV or a list, once or on a schedule, and returns the results as a file, an alert or a webhook.
 
@@ -469,11 +448,11 @@ No. Piloterr handles rendering, proxy rotation and retries on its side. You only
 
 ### How much does a request cost?
 
-Credits per call: `/v2/zooplus/product` **100**, `/v2/zooplus/search` **100**. See the [Piloterr website](https://www.piloterr.com) for plans.
+Credits per call: `/v2/zooplus/product` **100**, `/v2/zooplus/search` **100**. See the [Piloterr website](https://www.piloterr.com?utm_source=github&utm_medium=referral&utm_campaign=zooplus-scraper) for plans.
 
 ### What data does the Zooplus API return?
 
-Each endpoint returns structured JSON: **Zooplus Product** — `ean`, `url`, `unit`, `brand`, `price`, `title`; **Zooplus Search** — `results[]`, `results[].sku`, `results[].url`, `results[].unit`, `results[].brand`, `results[].price`.
+Each endpoint returns structured JSON: **Zooplus Product** — `ean`, `url`, `unit`, `brand`, `price`, `title`; **Zooplus Search** — `results`, `pagination`.
 
 ### How do I paginate Zooplus results?
 
@@ -520,20 +499,20 @@ Use Piloterr from your own language with a typed client:
 ## Support
 
 - 💬 Join the [Piloterr Discord](https://discord.gg/CFj3ph8aHU) to ask questions and share what you build.
-- 📚 Browse the [API reference (OpenAPI)](https://app.piloterr.com/openapi) and the [Piloterr library](https://www.piloterr.com/library).
-- 🔑 [Get your API key](https://app.piloterr.com).
+- 📚 Browse the [API reference (OpenAPI)](https://app.piloterr.com/openapi) and the [Piloterr library](https://www.piloterr.com/library?utm_source=github&utm_medium=referral&utm_campaign=zooplus-scraper).
+- 🔑 [Get your API key](https://app.piloterr.com/register?utm_source=github&utm_medium=referral&utm_campaign=zooplus-scraper).
 
 ---
 
 <p align="center">
-  <a href="https://www.piloterr.com">
+  <a href="https://www.piloterr.com?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=zooplus-scraper">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="images/logo-dark.svg">
       <img src="images/logo.svg" alt="Piloterr" height="32">
     </picture>
   </a>
   <br>
-  <sub>Built by <a href="https://www.piloterr.com">Piloterr</a> — web scraping APIs for e-commerce, search, real estate and more, one API key.</sub>
+  <sub>Built by <a href="https://www.piloterr.com?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=zooplus-scraper">Piloterr</a> — web scraping APIs for e-commerce, search, real estate and more, one API key.</sub>
 </p>
 
 <sub>Zooplus is a trademark of its respective owner. This repository is not affiliated with or endorsed by Zooplus. Examples are released under the MIT license.</sub>
